@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#061428" />
+  <title>Live Video Poker — Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #061428;
+      --card: #0c1e3a;
+      --border: rgba(80, 180, 255, 0.15);
+      --text: #e8f4ff;
+      --muted: #7a9ec0;
+      --gold: #ffd54a;
+      --cyan: #00e5ff;
+      --success: #00d68f;
+      --accent: #6c5ce7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Outfit", system-ui, sans-serif;
+      background: #030a14;
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 430px;
+    }
+    .hero {
+      text-align: center;
+      padding: 24px 16px;
+      background: linear-gradient(180deg, rgba(108,92,231,0.2), transparent);
+      border-radius: 20px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+    .live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: #ff4757;
+      letter-spacing: 0.1em;
+      margin-bottom: 8px;
+    }
+    .live span { width: 6px; height: 6px; background: #ff4757; border-radius: 50%; animation: blink 1s infinite; }
+    @keyframes blink { 50% { opacity: 0.3; } }
+    h1 { font-size: 1.35rem; font-weight: 800; margin-bottom: 4px; }
+    .sub { font-size: 0.72rem; color: var(--muted); line-height: 1.5; }
+    .status {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: rgba(0, 214, 143, 0.15);
+      border: 1px solid rgba(0, 214, 143, 0.35);
+      color: var(--success);
+      font-size: 0.62rem;
+      font-weight: 700;
+    }
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .section h2 {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 10px;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      font-size: 0.62rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .flow .step {
+      padding: 4px 8px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 6px;
+      color: var(--text);
+      font-weight: 600;
+    }
+    .flow .arrow { color: var(--gold); }
+    .page-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      text-decoration: none;
+      color: var(--text);
+      margin-bottom: 8px;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    .page-link:active { transform: scale(0.98); }
+    .page-link:hover { border-color: rgba(0,229,255,0.4); }
+    .page-link .icon { font-size: 1.4rem; }
+    .page-link .info { flex: 1; }
+    .page-link .info b { display: block; font-size: 0.82rem; margin-bottom: 2px; }
+    .page-link .info em { font-size: 0.62rem; color: var(--muted); font-style: normal; }
+    .page-link .tag {
+      font-size: 0.55rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(255,213,74,0.15);
+      color: var(--gold);
+    }
+    .page-link.primary {
+      border-color: rgba(255,213,74,0.35);
+      background: linear-gradient(135deg, rgba(212,160,23,0.15), rgba(255,213,74,0.08));
+    }
+    .prize-table {
+      width: 100%;
+      font-size: 0.62rem;
+      border-collapse: collapse;
+    }
+    .prize-table th, .prize-table td {
+      padding: 6px 8px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .prize-table th { color: var(--muted); font-weight: 600; }
+    .prize-table td:last-child { text-align: right; color: var(--gold); font-weight: 700; }
+    .checklist { list-style: none; font-size: 0.65rem; line-height: 1.8; }
+    .checklist li::before { content: "✓ "; color: var(--success); font-weight: 800; }
+    .actions { display: flex; gap: 8px; margin-top: 8px; }
+    .btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-gold { background: linear-gradient(135deg, #d4a017, #ffd54a); color: #3d3000; }
+    .btn-ghost { background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid var(--border); }
+    .pool-calc {
+      font-size: 0.62rem;
+      color: var(--muted);
+      padding: 8px;
+      background: rgba(0,0,0,0.2);
+      border-radius: 8px;
+      margin-top: 8px;
+      line-height: 1.6;
+    }
+    .pool-calc strong { color: var(--gold); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="live"><span></span> LIVE TOURNAMENT</div>
+      <h1>Super Double Bonus</h1>
+      <p class="sub">Live Video Poker tournament prototype<br>Register → 10 hands → Live draw → Personal result</p>
+      <span class="status">v1.0.0</span>
+    </div>
+
+    <div class="section">
+      <h2>Full Flow</h2>
+      <div class="flow">
+        <span class="step">① Register 100 coins</span>
+        <span class="arrow">→</span>
+        <span class="step">② Play 10 hands</span>
+        <span class="arrow">→</span>
+        <span class="step">③ Live draw</span>
+        <span class="arrow">→</span>
+        <span class="step">④ Your result</span>
+        <span class="arrow">→</span>
+        <span class="step">⑤ Leaderboard</span>
+      </div>
+      <a class="page-link primary" href="index.html?demo=1">
+        <span class="icon">🎮</span>
+        <span class="info">
+          <b>Start full experience (recommended)</b>
+          <em>Demo · 12s registration · 50–100 players · loopable</em>
+        </span>
+        <span class="tag">START</span>
+      </a>
+    </div>
+
+    <div class="section">
+      <h2>Pages</h2>
+      <a class="page-link" href="index.html?demo=1">
+        <span class="icon">📺</span>
+        <span class="info"><b>index.html — Live room / play</b><em>Register · Bet 1–5 · Hold · Gamble · 10 hands</em></span>
+      </a>
+      <a class="page-link" href="draw.html?preview=draw&demo=1">
+        <span class="icon">🎰</span>
+        <span class="info"><b>draw.html — Live draw</b><em>10-hand totals · reverse reveal · full standings</em></span>
+      </a>
+      <a class="page-link" href="outcome.html?preview=win">
+        <span class="icon">🏆</span>
+        <span class="info"><b>outcome.html — Win preview</b><em>Suspense reveal · claim prize · best hand</em></span>
+      </a>
+      <a class="page-link" href="outcome.html?preview=lose">
+        <span class="icon">💪</span>
+        <span class="info"><b>outcome.html — Lose preview</b><em>Rank gap · play again</em></span>
+      </a>
+      <a class="page-link" href="results.html">
+        <span class="icon">📊</span>
+        <span class="info"><b>results.html — Leaderboard</b><em>Prize split · chat · Play Again</em></span>
+      </a>
+    </div>
+
+    <div class="section">
+      <h2>Prize Pool Rules</h2>
+      <div class="pool-calc">
+        Entry <strong>100 Coins/player</strong> · Platform <strong>10%</strong> · Distributable <strong>90%</strong><br>
+        Win rate <strong>20%</strong> (top 20% by cumulative score)
+      </div>
+      <table class="prize-table" style="margin-top:10px">
+        <thead><tr><th>Rank</th><th>Pool share</th></tr></thead>
+        <tbody>
+          <tr><td>1st</td><td>40%</td></tr>
+          <tr><td>2nd</td><td>20%</td></tr>
+          <tr><td>3rd</td><td>10%</td></tr>
+          <tr><td>4th–6th</td><td>5% each</td></tr>
+          <tr><td>7th–10th</td><td>2.5% each</td></tr>
+        </tbody>
+      </table>
+      <div class="pool-calc">
+        Example: 100 players → gross 10,000 → platform 1,000 → <strong>pool 9,000</strong> → 1st <strong>3,600</strong>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Features</h2>
+      <ul class="checklist">
+        <li>Super Double Bonus paytable (Bet 1–5)</li>
+        <li>Gamble ×2 after a win (higher card doubles payout)</li>
+        <li>Shared cards per hand across the room</li>
+        <li>10-hand cumulative score ranking</li>
+        <li>Reverse-order draw reveal · YOU highlight</li>
+        <li>Demo: 50–100 simulated players</li>
+      </ul>
+      <div class="actions">
+        <button type="button" class="btn btn-gold" id="startDemo">Start Demo</button>
+        <button type="button" class="btn btn-ghost" id="resetState">Reset State</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared.js?v=1.0"></script>
+  <script>
+    document.getElementById("startDemo").addEventListener("click", () => {
+      LuckyDraw.restartTournament("me", { demo: true });
+      location.href = "index.html?demo=1";
+    });
+    document.getElementById("resetState").addEventListener("click", () => {
+      localStorage.removeItem(LuckyDraw.STORAGE_KEY);
+      localStorage.removeItem("videoPoker_v2");
+      alert("Local save cleared — starting fresh");
+      location.reload();
+    });
+  </script>
+</body>
+</html>

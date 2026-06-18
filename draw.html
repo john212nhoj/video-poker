@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#061428" />
+  <title>Live Draw — Video Poker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #061428;
+      --bg-card: #0c1e3a;
+      --bg-elevated: #122848;
+      --border: rgba(80, 180, 255, 0.15);
+      --text: #e8f4ff;
+      --text-muted: #7a9ec0;
+      --gold: #ffd54a;
+      --gold-glow: rgba(255, 213, 74, 0.5);
+      --silver: #c0c8d8;
+      --bronze: #cd7f4a;
+      --cyan: #00e5ff;
+      --live-red: #ff4757;
+      --success: #00d68f;
+      --accent: #6c5ce7;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; overflow: hidden; }
+
+    body {
+      font-family: "Outfit", system-ui, sans-serif;
+      background: #030a14;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 430px;
+      height: 100dvh;
+      background: var(--bg-deep);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    @media (min-width: 431px) {
+      body { align-items: center; padding: 12px 0; }
+      .app {
+        height: calc(100dvh - 24px);
+        border-radius: 28px;
+        box-shadow: 0 24px 80px rgba(0,0,0,0.55), 0 0 0 1px var(--border);
+      }
+    }
+
+    .confetti {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 20;
+    }
+
+    .confetti span {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 1px;
+      animation: fall 1.2s ease-out forwards;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+    .top-bar {
+      flex-shrink: 0;
+      padding: calc(var(--safe-top) + 8px) 12px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 1;
+    }
+
+    .live-tag {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--live-red);
+      color: #fff;
+      font-size: 0.6rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    .live-tag .dot {
+      width: 6px;
+      height: 6px;
+      background: #fff;
+      border-radius: 50%;
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .round-info { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); }
+
+    .prize-row {
+      flex-shrink: 0;
+      margin: 0 12px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(90deg, rgba(255,213,74,0.1), transparent);
+      border: 1px solid rgba(255,213,74,0.22);
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+
+    .prize-row .label {
+      font-size: 0.55rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .prize-tier-strip {
+      flex-shrink: 0;
+      margin: 0 12px 6px;
+      padding: 6px 8px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 213, 74, 0.2);
+      border-radius: 8px;
+      font-size: 0.48rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .prize-tier-strip strong { color: var(--gold); }
+
+    .standings-panel {
+      flex-shrink: 0;
+      margin: 0 0 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .standings-panel.show { display: flex; flex-direction: column; }
+
+    .standings-head {
+      padding: 5px 10px;
+      font-size: 0.55rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elevated);
+    }
+
+    .standings-list {
+      overflow: visible;
+      padding: 4px 6px 8px;
+      font-size: 0.58rem;
+    }
+
+    .stand-row {
+      display: grid;
+      grid-template-columns: 0.5fr 1.2fr 0.8fr 0.8fr;
+      gap: 4px;
+      padding: 5px 4px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      align-items: center;
+    }
+
+    .stand-row.is-me { background: rgba(108,92,231,0.12); border-radius: 4px; }
+    .stand-row.is-winner .score { color: var(--success); }
+    .stand-row .place { font-weight: 800; color: var(--text-muted); }
+    .stand-row .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stand-row .score { font-weight: 800; text-align: right; }
+    .stand-row .prize { font-size: 0.5rem; color: var(--gold); text-align: right; }
+
+    .goto-outcome-bar {
+      flex-shrink: 0;
+      padding: 8px 12px calc(8px + var(--safe-bottom));
+      display: none;
+    }
+
+    .goto-outcome-bar.show { display: block; }
+
+    .goto-outcome-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #d4a017, #ffd54a);
+      color: #3d3000;
+      cursor: pointer;
+    }
+
+    .status-text {
+      flex-shrink: 0;
+      text-align: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 0 12px 6px;
+      min-height: 1.1rem;
+    }
+
+    .status-text.done { color: var(--gold); }
+
+    /* Poker reveal area */
+    .grid-wrap {
+      flex-shrink: 0;
+      margin: 0 0 6px;
+      padding: 8px;
+      background: linear-gradient(180deg, #0e2850, #061020);
+      border: 2px solid rgba(0,229,255,0.3);
+      border-radius: 12px;
+      box-shadow: 0 0 20px rgba(0,229,255,0.1);
+    }
+
+    .grid-title {
+      text-align: center;
+      font-size: 0.58rem;
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 6px;
+      letter-spacing: 0.06em;
+    }
+
+    .reveal-hand {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 58px;
+      margin-bottom: 4px;
+    }
+
+    .mini-card {
+      width: 34px;
+      height: 48px;
+      border-radius: 5px;
+      background: linear-gradient(160deg, #fff, #f0f4f8);
+      border: 1px solid rgba(255,255,255,0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: #1a1a2e;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .mini-card.red { color: #dc2626; }
+    .mini-card.hidden-card {
+      background: linear-gradient(160deg, #1a3a6a, #0c2040);
+      border-color: rgba(0,229,255,0.3);
+      color: transparent;
+    }
+
+    .mini-card.revealed {
+      transform: scale(1.05);
+      box-shadow: 0 0 10px var(--gold-glow);
+    }
+
+    .reveal-label {
+      text-align: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--cyan);
+      min-height: 1rem;
+    }
+
+    /* Winners reveal list */
+    .draw-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 0 12px;
+    }
+
+    .draw-scroll::-webkit-scrollbar { display: none; }
+
+    .winners-panel {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      margin: 0 0 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: visible;
+    }
+
+    .winners-head {
+      flex-shrink: 0;
+      padding: 5px 10px;
+      font-size: 0.55rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elevated);
+    }
+
+    .winners-list {
+      overflow: visible;
+      padding: 6px;
+    }
+
+    .winners-list::-webkit-scrollbar { display: none; }
+
+    .winner-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 5px;
+      animation: slide-in 0.45s cubic-bezier(0.34, 1.2, 0.64, 1);
+      opacity: 0;
+      animation-fill-mode: forwards;
+    }
+
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes podium-reveal {
+      0% { opacity: 0; transform: translateY(24px) scale(0.9); }
+      55% { opacity: 1; transform: translateY(-6px) scale(1.04); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes champion-flash {
+      0%, 100% { box-shadow: 0 0 20px rgba(255,213,74,0.35); }
+      50% { box-shadow: 0 0 36px rgba(255,213,74,0.75); }
+    }
+
+    .winner-card.ceremony-reveal {
+      animation: podium-reveal 0.9s cubic-bezier(0.34, 1.45, 0.64, 1) forwards;
+    }
+
+    .winner-card.r1.champion-flash {
+      animation: podium-reveal 0.9s cubic-bezier(0.34, 1.45, 0.64, 1) forwards,
+        champion-flash 1.4s ease-in-out 0.9s 2;
+    }
+
+    .status-text.podium-pulse {
+      animation: podium-pulse 0.9s ease-in-out infinite;
+    }
+
+    @keyframes podium-pulse {
+      0%, 100% { opacity: 1; letter-spacing: 0.1em; }
+      50% { opacity: 0.75; letter-spacing: 0.14em; }
+    }
+
+    .winner-card.r1 { border-color: rgba(255,213,74,0.35); background: rgba(255,213,74,0.06); }
+    .winner-card.r2 { border-color: rgba(192,200,216,0.25); }
+    .winner-card.r3 { border-color: rgba(205,127,74,0.3); }
+
+    .wc-top {
+      display: grid;
+      grid-template-columns: 1.2fr 0.7fr 1fr 0.45fr;
+      gap: 4px;
+      align-items: center;
+      font-size: 0.65rem;
+    }
+
+    .wc-head-row {
+      display: grid;
+      grid-template-columns: 1.2fr 0.7fr 1fr 0.45fr;
+      gap: 4px;
+      font-size: 0.48rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+      padding: 0 2px;
+    }
+
+    .wc-player {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .wc-player img {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1.5px solid var(--border);
+      object-fit: cover;
+    }
+
+    .winner-card.r1 .wc-player img {
+      width: 30px;
+      height: 30px;
+      border-color: var(--gold);
+      box-shadow: 0 0 10px var(--gold-glow);
+    }
+
+    .wc-player .info { min-width: 0; }
+
+    .wc-player .name {
+      font-weight: 700;
+      font-size: 0.68rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .winner-card.r1 .name { color: var(--gold); font-size: 0.75rem; }
+
+    .wc-player .rank {
+      font-size: 0.52rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .winner-card.r1 .rank { color: var(--gold); }
+    .winner-card.r2 .rank { color: var(--silver); }
+    .winner-card.r3 .rank { color: var(--bronze); }
+
+    .wc-num { font-weight: 800; color: var(--accent); text-align: center; }
+    .wc-bonus { font-weight: 600; color: var(--success); font-size: 0.58rem; }
+    .wc-pct { font-weight: 600; color: var(--text-muted); font-size: 0.58rem; text-align: center; }
+
+    .winner-card.wc-group {
+      padding: 6px 8px;
+    }
+
+    .wc-group-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 8px;
+    }
+
+    .wc-group-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .wc-group-item .avatars {
+      display: flex;
+      flex-shrink: 0;
+    }
+
+    .wc-group-item .avatars img {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid var(--bg-card);
+      margin-left: -5px;
+      object-fit: cover;
+    }
+
+    .wc-group-item .avatars img:first-child { margin-left: 0; }
+
+    .wc-group-item .g-info { min-width: 0; line-height: 1.2; }
+
+    .wc-group-item .g-rank {
+      display: block;
+      font-size: 0.52rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .wc-group-item .g-scores {
+      font-style: normal;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.55rem;
+    }
+
+    .wc-group-meta {
+      display: grid;
+      grid-template-columns: 1fr 0.7fr 1fr 0.45fr;
+      gap: 4px;
+      align-items: center;
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+      font-size: 0.58rem;
+    }
+
+    .wc-group-meta .wc-bonus { text-align: center; }
+    .wc-group-meta .wc-pct { text-align: center; }
+
+    .wc-group-players {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .wc-gp-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.62rem;
+    }
+
+    .wc-gp-row img { width: 20px; height: 20px; border-radius: 50%; }
+
+    .wc-nums-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .wc-num-chip {
+      background: rgba(108,92,231,0.2);
+      color: #a29bfe;
+      font-weight: 700;
+      font-size: 0.65rem;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .bottom-note {
+      flex-shrink: 0;
+      text-align: center;
+      padding: 6px 12px;
+      padding-bottom: calc(6px + var(--safe-bottom));
+      font-size: 0.58rem;
+      color: var(--text-muted);
+    }
+
+    .page-transition {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 40%, #0c2860, #030a14);
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.38s ease;
+    }
+
+    .page-transition.active { opacity: 1; pointer-events: all; }
+
+    .page-transition::after {
+      content: "Checking your result…";
+      position: absolute;
+      left: 50%;
+      top: 54%;
+      transform: translate(-50%, -50%);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .skip-btn {
+      position: absolute;
+      right: 12px;
+      bottom: calc(8px + var(--safe-bottom));
+      z-index: 30;
+      font-family: inherit;
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: rgba(0,0,0,0.35);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+
+    /* Draw progress */
+    .draw-progress {
+      flex-shrink: 0;
+      margin: 0 12px 6px;
+      height: 4px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .draw-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--gold));
+      border-radius: 4px;
+      transition: width 0.4s ease;
+    }
+
+    .draw-phase-label {
+      text-align: center;
+      font-size: 0.55rem;
+      color: var(--text-muted);
+      margin: 0 12px 4px;
+      min-height: 0.9rem;
+    }
+
+    .winner-card.is-me {
+      border-color: rgba(0, 229, 255, 0.55) !important;
+      background: rgba(0, 229, 255, 0.08) !important;
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.25);
+    }
+
+    .you-badge {
+      display: inline-block;
+      font-size: 0.45rem;
+      font-weight: 800;
+      color: var(--cyan);
+      background: rgba(0,229,255,0.15);
+      border: 1px solid rgba(0,229,255,0.4);
+      border-radius: 4px;
+      padding: 1px 5px;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+
+    /* Personal result overlay */
+    .personal-reveal {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      background: rgba(3, 10, 20, 0.92);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .personal-reveal.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .pr-suspense {
+      text-align: center;
+    }
+
+    .pr-spinner {
+      width: 48px;
+      height: 48px;
+      border: 3px solid rgba(0,229,255,0.2);
+      border-top-color: var(--cyan);
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .pr-suspense-text {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .pr-result {
+      text-align: center;
+      width: 100%;
+      max-width: 300px;
+      animation: pr-pop 0.55s cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+
+    @keyframes pr-pop {
+      from { opacity: 0; transform: scale(0.85) translateY(20px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .pr-result.hidden { display: none; }
+
+    .pr-icon { font-size: 4rem; line-height: 1; margin-bottom: 12px; }
+    .pr-icon.win { filter: drop-shadow(0 0 20px var(--gold-glow)); }
+
+    .pr-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .pr-title.win {
+      background: linear-gradient(135deg, #fff, var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .pr-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+
+    .pr-prize-box {
+      background: var(--bg-card);
+      border: 1px solid rgba(255,213,74,0.35);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .pr-prize-box .amt {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--success);
+    }
+
+    .pr-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .pr-btn.win {
+      background: linear-gradient(135deg, #d4a017, #ffd54a);
+      color: #3d3000;
+      box-shadow: 0 4px 16px var(--gold-glow);
+    }
+
+    .pr-btn.lose {
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      color: #fff;
+    }
+
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: rgba(3, 10, 20, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .countdown-num {
+      font-size: 5rem;
+      font-weight: 800;
+      color: var(--gold);
+      text-shadow: 0 0 40px var(--gold-glow);
+      animation: count-pop 0.9s ease;
+    }
+
+    @keyframes count-pop {
+      0% { transform: scale(0.5); opacity: 0; }
+      50% { transform: scale(1.15); opacity: 1; }
+      100% { transform: scale(1); opacity: 0.85; }
+    }
+
+    .countdown-overlay.hidden { display: none; }
+
+    .flow-actions {
+      flex-shrink: 0;
+      display: flex;
+      gap: 8px;
+      padding: 8px 12px calc(8px + var(--safe-bottom));
+      background: rgba(3, 10, 20, 0.92);
+      border-top: 1px solid var(--border);
+      z-index: 35;
+    }
+
+    .flow-actions.hidden { display: none; }
+
+    .flow-btn {
+      flex: 1;
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .reveal-hand { display: none; }
+
+    .flow-btn.primary {
+      background: linear-gradient(135deg, #d4a017, #ffd54a);
+      color: #3d3000;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="confetti" id="confetti"></div>
+
+    <div class="top-bar">
+      <div class="live-tag"><span class="dot"></span> LIVE DRAW</div>
+      <div class="round-info" id="roundInfo">Round #—</div>
+    </div>
+
+    <div class="prize-row">
+      <span class="label">Prize Pool (90%)</span>
+      <span class="val" id="prizeVal">— Coins</span>
+    </div>
+
+    <div class="prize-tier-strip" id="prizeTierStrip">
+      Payout: <strong>1st 40%</strong> · <strong>2nd 20%</strong> · <strong>3rd 10%</strong> · 4–6th <strong>5% each</strong> · 7–10th <strong>2.5% each</strong>
+    </div>
+
+    <div class="status-text" id="statusText">Live draw in progress…</div>
+    <div class="draw-phase-label" id="phaseLabel"></div>
+    <div class="draw-progress"><div class="draw-progress-fill" id="progressFill"></div></div>
+
+    <div class="draw-scroll" id="drawScroll">
+      <div class="grid-wrap">
+        <div class="grid-title">Tournament Final · 10-Hand Totals</div>
+        <div class="reveal-label" id="revealLabel">Revealing winners in reverse order…</div>
+        <div class="reveal-hand" id="revealHand"></div>
+      </div>
+
+      <div class="winners-panel">
+        <div class="winners-head">🏆 Winners · 10-Hand Total</div>
+        <div class="winners-list" id="winnersList">
+          <div class="wc-head-row">
+            <span>Rank</span><span>Score</span><span>Bonus</span><span>%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="standings-panel" id="standingsPanel">
+        <div class="standings-head">📊 Full Standings · Cumulative Score</div>
+        <div class="standings-list" id="standingsList"></div>
+      </div>
+    </div>
+
+    <div class="bottom-note" id="bottomNote">Tallying all scores…</div>
+    <button type="button" class="skip-btn" id="skipBtn">Skip ›</button>
+
+    <div class="goto-outcome-bar" id="gotoOutcomeBar">
+      <button type="button" class="goto-outcome-btn" id="gotoOutcomeBtn">View My Result →</button>
+    </div>
+
+    <div class="countdown-overlay hidden" id="countdownOverlay">
+      <div class="countdown-num" id="countdownNum">3</div>
+    </div>
+
+    <div class="flow-actions hidden" id="flowActions">
+      <button type="button" class="flow-btn primary" id="playAgainBtn">↻ Play Again</button>
+      <button type="button" class="flow-btn" id="viewResultsBtn">Full Leaderboard →</button>
+    </div>
+
+    <div class="page-transition" id="pageTransition"></div>
+  </div>
+
+  <script src="shared.js?v=23"></script>
+  <script src="ui.js?v=1"></script>
+  <script src="draw.js?v=6"></script>
+</body>
+</html>
